@@ -1,0 +1,9 @@
+streamlit
+whisper
+pytesseract
+Pillow
+pdf2image
+PyPDF2
+moviepy
+spacy
+nltk
