@@ -1,9 +1,9 @@
 streamlit
-whisper
+openai-whisper
 pytesseract
 Pillow
 pdf2image
 PyPDF2
-moviepy
+moviepy==1.0.3
 spacy
 nltk

@@ -1,6 +1,6 @@
 import streamlit as st
 import re
-import whisper
+import whisper  # from openai-whisper package
 import pytesseract
 import tempfile
 import spacy
@@ -47,8 +47,6 @@ def load_spacy_model():
     try:
         return spacy.load("en_core_web_sm")
     except OSError:
-        st.warning("spaCy model 'en_core_web_sm' not found. Named entity extraction will be limited.")
-        st.info("Install with: `python -m spacy download en_core_web_sm`")
         return None
 
 @st.cache_resource
@@ -59,8 +57,6 @@ def load_keybert_model():
         sentence_model = SentenceTransformer('all-MiniLM-L6-v2')
         return KeyBERT(model=sentence_model)
     except ImportError:
-        st.warning("KeyBERT not installed. Using TF-IDF fallback.")
-        st.info("Install with: `pip install keybert sentence-transformers`")
         return None
 
 # Load models
