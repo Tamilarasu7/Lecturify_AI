@@ -4,6 +4,11 @@ pytesseract
 Pillow
 pdf2image
 PyPDF2
+scikit-learn 
+matplotlib
 moviepy==1.0.3
 spacy
 nltk
+
+# pip install wordcloud matplotlib
+# python -m spacy download en_core_web_sm

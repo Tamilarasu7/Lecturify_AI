@@ -16,6 +16,176 @@ from PIL import Image
 from pdf2image import convert_from_path
 from PyPDF2 import PdfReader
 from moviepy.editor import VideoFileClip
+import pandas as pd
+
+# Configure Streamlit page with light theme
+st.set_page_config(
+    page_title="Lecturify AI",
+    page_icon="📘",
+    layout="wide",
+    initial_sidebar_state="expanded",
+    menu_items=None
+)
+
+# Apply light mode theme styling
+st.markdown("""
+    <style>
+    :root {
+        --primary-color: #1f77b4;
+        --secondary-color: #ff7f0e;
+        --success-color: #2ca02c;
+        --danger-color: #d62728;
+        --background: #ffffff;
+        --text-color: #2c3e50;
+    }
+    
+    body {
+        background-color: #ffffff;
+        color: #2c3e50;
+    }
+    
+    .main {
+        background-color: #ffffff;
+    }
+    
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 2rem;
+    }
+    
+    .stTabs [data-baseweb="tab"] {
+        height: 50px;
+        padding: 10px 20px;
+        background-color: #f0f2f6;
+        border-radius: 5px;
+        color: #2c3e50;
+        font-weight: 500;
+    }
+    
+    .stTabs [aria-selected="true"] {
+        background-color: #1f77b4;
+        color: white;
+    }
+    
+    .header-container {
+        background: linear-gradient(135deg, #1f77b4 0%, #2ca02c 100%);
+        padding: 2rem;
+        border-radius: 10px;
+        margin-bottom: 2rem;
+        color: white;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .info-card {
+        background-color: #f0f8ff;
+        border-left: 4px solid #1f77b4;
+        padding: 1rem;
+        border-radius: 5px;
+        margin-bottom: 1rem;
+    }
+    
+    .success-card {
+        background-color: #f0fff4;
+        border-left: 4px solid #2ca02c;
+        padding: 1rem;
+        border-radius: 5px;
+        margin-bottom: 1rem;
+    }
+    
+    .keyword-chip {
+        display: inline-block;
+        background-color: #e3f2fd;
+        color: #1f77b4;
+        padding: 0.4rem 0.8rem;
+        border-radius: 20px;
+        margin: 0.3rem 0.3rem;
+        font-size: 0.9rem;
+        font-weight: 500;
+        border: 1px solid #1f77b4;
+    }
+    
+    .stat-card {
+        background: linear-gradient(135deg, #1f77b4 0%, #0d47a1 100%);
+        color: white;
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .entity-category {
+        background-color: #f5f5f5;
+        padding: 1rem;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        border: 1px solid #e0e0e0;
+    }
+    
+    .entity-tag {
+        display: inline-block;
+        background-color: #fff3e0;
+        color: #e65100;
+        padding: 0.3rem 0.7rem;
+        border-radius: 15px;
+        margin: 0.2rem;
+        font-size: 0.85rem;
+        font-weight: 500;
+    }
+    
+    h1 {
+        color: #1f77b4;
+    }
+    
+    h2 {
+        color: #2c3e50;
+        border-bottom: 2px solid #1f77b4;
+        padding-bottom: 0.5rem;
+    }
+    
+    h3 {
+        color: #2c3e50;
+    }
+    
+    .stExpander {
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+    }
+    
+    .stButton>button {
+        background-color: #1f77b4;
+        color: white;
+        border-radius: 5px;
+        border: none;
+        padding: 0.5rem 1rem;
+        font-weight: 500;
+        transition: all 0.3s ease;
+    }
+    
+    .stButton>button:hover {
+        background-color: #0d47a1;
+        box-shadow: 0 2px 8px rgba(31, 119, 180, 0.3);
+    }
+    
+    .download-btn {
+        background-color: #2ca02c;
+        color: white;
+    }
+    
+    .download-btn:hover {
+        background-color: #1e7e0e;
+    }
+    
+    .stMetric {
+        background-color: #f8f9fa;
+        padding: 1rem;
+        border-radius: 8px;
+        border: 1px solid #e9ecef;
+    }
+    
+    .sidebar .sidebar-content {
+        background-color: #f8f9fa;
+    }
+    </style>
+""", unsafe_allow_html=True)
 
 # -----------------------------
 # Check and install NLTK data
@@ -275,11 +445,21 @@ def extract_text_from_pdf(pdf_path):
 # -----------------------------
 # Streamlit UI
 # -----------------------------
-st.title("📘 Lecturify AI – Text Extraction & Concept Analysis")
+# Header Section
+st.markdown("""
+    <div class="header-container">
+        <h1 style="margin: 0; text-align: center; font-size: 2.5rem;">📘 Lecturify AI</h1>
+        <p style="text-align: center; font-size: 1.1rem; margin-top: 0.5rem;">Intelligent Text Extraction & Concept Analysis Platform</p>
+    </div>
+""", unsafe_allow_html=True)
+
+# File Upload Section
+st.markdown("### 📤 Upload Your Content")
 
 uploaded_file = st.file_uploader(
-    "Upload Audio / Video / PDF / Image",
-    type=["mp3", "wav", "mp4", "pdf", "png", "jpg", "jpeg"]
+    "Choose a file to analyze",
+    type=["mp3", "wav", "mp4", "pdf", "png", "jpg", "jpeg"],
+    help="Supported formats: Audio (MP3, WAV), Video (MP4), PDF, Images (PNG, JPG, JPEG)"
 )
 
 if uploaded_file:
@@ -289,63 +469,114 @@ if uploaded_file:
 
     file_type = uploaded_file.name.split(".")[-1].lower()
 
-    st.info("Processing file...")
-
     try:
+        # Progress indicator
+        progress_bar = st.progress(0)
+        status_text = st.empty()
+        
         # AUDIO
         if file_type in ["mp3", "wav"]:
+            status_text.text("🎵 Processing audio file...")
             extracted_text = speech_to_text(file_path)
+            progress_bar.progress(100)
 
         # VIDEO
         elif file_type == "mp4":
+            status_text.text("🎬 Extracting audio from video...")
+            progress_bar.progress(25)
             audio_path = extract_audio_from_video(file_path)
+            
+            status_text.text("🔊 Converting audio to text...")
+            progress_bar.progress(75)
             extracted_text = speech_to_text(audio_path)
             if os.path.exists(audio_path):
                 os.remove(audio_path)
+            progress_bar.progress(100)
 
         # PDF
         elif file_type == "pdf":
+            status_text.text("📄 Extracting text from PDF...")
             extracted_text = extract_text_from_pdf(file_path)
+            progress_bar.progress(100)
 
         # IMAGE
         elif file_type in ["png", "jpg", "jpeg"]:
+            status_text.text("🖼️ Recognizing text from image...")
             image = Image.open(file_path)
             extracted_text = extract_text_from_image(image)
+            progress_bar.progress(100)
 
-        st.success("✅ Text extraction completed!")
+        status_text.empty()
+        progress_bar.empty()
+        
+        # Success message
+        st.markdown("""
+            <div class="success-card">
+                <h4 style="margin: 0; color: #2ca02c;">✅ Text Extraction Complete!</h4>
+                <p style="margin: 0.5rem 0 0 0; color: #1b5e20;">Your content has been successfully processed and is ready for analysis.</p>
+            </div>
+        """, unsafe_allow_html=True)
 
         # Display extracted text
-        with st.expander("📄 View Raw Extracted Text"):
-            st.text_area("", extracted_text, height=200, key="raw_text")
+        with st.expander("📄 View Raw Extracted Text", expanded=False):
+            st.text_area("Raw Extracted Text", extracted_text, height=200, key="raw_text", disabled=True)
+            
+            # Download raw text button
+            st.download_button(
+                label="📥 Download Raw Text",
+                data=extracted_text,
+                file_name="raw_extracted_text.txt",
+                mime="text/plain",
+                key="download_raw"
+            )
 
         # Clean text
         if extracted_text and extracted_text.strip():
             cleaned_text = clean_lecture_text(extracted_text)
             
-            with st.expander("🧹 View Cleaned Text"):
-                st.text_area("", cleaned_text, height=200, key="cleaned_text")
+            with st.expander("🧹 View Cleaned Text", expanded=False):
+                st.text_area("Cleaned Text", cleaned_text, height=200, key="cleaned_text", disabled=True)
+                
+                # Download cleaned text button
+                st.download_button(
+                    label="📥 Download Cleaned Text",
+                    data=cleaned_text,
+                    file_name="cleaned_text.txt",
+                    mime="text/plain",
+                    key="download_cleaned"
+                )
 
             # CONCEPT EXTRACTION SECTION
-            st.header("🔍 Concept & Keyword Extraction")
+            st.markdown("---")
+            st.markdown("### 🔍 Concept & Keyword Extraction")
             
             # Create tabs for different extraction methods
-            tab1, tab2, tab3 = st.tabs(["📊 KeyBERT Keywords", "🔤 Named Entities", "📈 Visualizations"])
+            tab1, tab2, tab3 = st.tabs(["📊 Keywords", "🏷️ Named Entities", "📈 Analytics"])
             
             with tab1:
-                st.subheader("Top Keywords (KeyBERT)")
+                st.subheader("Top Keywords (KeyBERT Analysis)")
                 keywords = extract_keybert_keywords(cleaned_text, top_n=15)
                 
                 if keywords:
-                    # Display as a nice table
+                    # Create two columns for better layout
                     col1, col2 = st.columns([2, 1])
+                    
                     with col1:
-                        st.write("**Keyword/Phrase**")
+                        st.write("**Extracted Keywords/Phrases:**")
                         for keyword in keywords.keys():
                             st.write(f"• {keyword}")
+                    
                     with col2:
-                        st.write("**Confidence**")
+                        st.write("**Confidence Score:**")
                         for score in keywords.values():
                             st.write(f"{score:.3f}")
+                    
+                    # Keyword chips display
+                    st.write("**Visual Keywords:**")
+                    keywords_html = ""
+                    for keyword, score in keywords.items():
+                        keywords_html += f'<span class="keyword-chip">{keyword}</span>'
+                    st.markdown(keywords_html, unsafe_allow_html=True)
                     
                     # Download button for keywords
                     keywords_text = "\n".join([f"{k}: {v:.3f}" for k, v in keywords.items()])
@@ -353,13 +584,14 @@ if uploaded_file:
                         label="📥 Download Keywords",
                         data=keywords_text,
                         file_name="extracted_keywords.txt",
-                        mime="text/plain"
+                        mime="text/plain",
+                        key="download_keywords"
                     )
                 else:
-                    st.info("No keywords extracted. Try with longer text.")
+                    st.info("ℹ️ No keywords extracted. Try with longer text for better results.")
             
             with tab2:
-                st.subheader("Named Entities")
+                st.subheader("Named Entities Recognition")
                 entities = extract_named_entities(cleaned_text)
                 
                 if entities:
@@ -368,69 +600,119 @@ if uploaded_file:
                     
                     for category, items in categories.items():
                         if items:
-                            st.write(f"**{category}**")
+                            st.markdown(f"**{category}**")
                             cols = st.columns(3)
                             for idx, item in enumerate(items[:9]):  # Show max 9 items per category
                                 with cols[idx % 3]:
-                                    st.write(f"• {item}")
+                                    st.markdown(f'<span class="entity-tag">{item}</span>', unsafe_allow_html=True)
                     
                     # Show all entities in a table
-                    with st.expander("View All Entities"):
-                        import pandas as pd
+                    with st.expander("📋 View All Entities Details"):
                         df = pd.DataFrame(entities)
-                        st.dataframe(df)
+                        st.dataframe(df, use_container_width=True, hide_index=True)
                 else:
-                    st.info("No named entities found. spaCy model might not be installed.")
+                    st.info("ℹ️ No named entities found. Make sure the spaCy model is installed.")
                     st.code("pip install spacy && python -m spacy download en_core_web_sm")
             
             with tab3:
-                st.subheader("Visualizations")
+                st.subheader("Content Analytics")
+                
+                col1, col2, col3 = st.columns(3)
+                
+                word_count = len(cleaned_text.split())
+                sentence_count = len(sent_tokenize(cleaned_text))
+                char_count = len(cleaned_text)
+                
+                with col1:
+                    st.markdown(f"""
+                        <div class="stat-card">
+                            <h3 style="margin: 0; font-size: 2rem;">{word_count}</h3>
+                            <p style="margin: 0.5rem 0 0 0;">Total Words</p>
+                        </div>
+                    """, unsafe_allow_html=True)
+                
+                with col2:
+                    st.markdown(f"""
+                        <div class="stat-card">
+                            <h3 style="margin: 0; font-size: 2rem;">{sentence_count}</h3>
+                            <p style="margin: 0.5rem 0 0 0;">Sentences</p>
+                        </div>
+                    """, unsafe_allow_html=True)
+                
+                with col3:
+                    st.markdown(f"""
+                        <div class="stat-card">
+                            <h3 style="margin: 0; font-size: 2rem;">{char_count}</h3>
+                            <p style="margin: 0.5rem 0 0 0;">Characters</p>
+                        </div>
+                    """, unsafe_allow_html=True)
                 
                 # Word Cloud
-                st.write("**Word Cloud**")
+                st.write("**Word Cloud Visualization:**")
                 fig = create_word_cloud(cleaned_text)
                 if fig:
-                    st.pyplot(fig)
+                    st.pyplot(fig, use_container_width=True)
                 
                 # Noun Phrases
-                st.write("**Top Noun Phrases**")
+                st.write("**Top Noun Phrases:**")
                 noun_phrases = extract_noun_phrases(cleaned_text)[:15]
                 if noun_phrases:
+                    phrase_html = ""
                     for phrase in noun_phrases:
-                        st.write(f"• {phrase}")
-                
-                # Stats
-                st.write("**Text Statistics**")
-                col1, col2, col3 = st.columns(3)
-                with col1:
-                    st.metric("Words", len(cleaned_text.split()))
-                with col2:
-                    st.metric("Sentences", len(sent_tokenize(cleaned_text)))
-                with col3:
-                    st.metric("Characters", len(cleaned_text))
+                        phrase_html += f'<span class="keyword-chip">{phrase}</span>'
+                    st.markdown(phrase_html, unsafe_allow_html=True)
+                else:
+                    st.info("No noun phrases detected in the content.")
 
     except Exception as e:
-        st.error(f"❌ Error: {str(e)}")
-        st.info("Make sure all dependencies are installed. Check the terminal for installation commands.")
+        st.error(f"❌ Error Processing File: {str(e)}")
+        st.info("💡 Troubleshooting Tips:")
+        st.write("- Ensure all dependencies are properly installed")
+        st.write("- Check that the file format is correct")
+        st.write("- Try with a different file if the error persists")
+        st.code("# Install missing dependencies:\npip install -r requirements.txt")
 
     finally:
         if os.path.exists(file_path):
             os.remove(file_path)
 
-else:
-    # Show installation instructions if no file uploaded
-    with st.expander("📦 Installation Requirements"):
-        st.code("""
-# Install all required packages:
-pip install streamlit whisper pytesseract spacy nltk PyPDF2 pdf2image pillow moviepy
-pip install keybert sentence-transformers transformers torch
-pip install wordcloud matplotlib scikit-learn pandas
-
-# Download spaCy model:
-python -m spacy download en_core_web_sm
-
-# Run the app:
-streamlit run app.py
+else:   
+    # Welcome section when no file is uploaded
+    st.markdown("""
+        <div class="info-card">
+            <h3 style="margin: 0; color: #1f77b4;">👆 Get Started</h3>
+            <p style="margin: 0.5rem 0 0 0;">Upload a file to begin intelligent content analysis. Supported formats include:</p>
+            <ul style="margin: 0.5rem 0 0 1.5rem;">
+                <li><strong>Audio:</strong> MP3, WAV</li>
+                <li><strong>Video:</strong> MP4</li>
+                <li><strong>Documents:</strong> PDF</li>
+                <li><strong>Images:</strong> PNG, JPG, JPEG</li>
+            </ul>
+        </div>
+    """, unsafe_allow_html=True)
+    
+    # Features overview
+    st.markdown("### ✨ Key Features")
+    
+    feat_col1, feat_col2, feat_col3 = st.columns(3)
+    
+    with feat_col1:
+        st.markdown("""
+            **🎙️ Audio & Video**
+            
+            Extract text from audio and video files with high accuracy using AI-powered transcription.
         """)
     
-    st.info("👆 Upload a file to begin analysis")
+    with feat_col2:
+        st.markdown("""
+            **📄 Document & Image**
+            
+            Process PDFs and images with OCR technology to extract and analyze text content.
+        """)
+    
+    with feat_col3:
+        st.markdown("""
+            **🔑 Smart Analysis**
+            
+            Extract keywords, identify entities, and gain insights with advanced NLP models.
+        """)
