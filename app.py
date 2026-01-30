@@ -17,7 +17,8 @@ from pdf2image import convert_from_path
 from PyPDF2 import PdfReader
 from moviepy.editor import VideoFileClip
 import pandas as pd
-
+import google.generativeai as genai
+import json
 # Configure Streamlit page with light theme
 st.set_page_config(
     page_title="Lecturify AI",
@@ -30,159 +31,192 @@ st.set_page_config(
 # Apply light mode theme styling
 st.markdown("""
     <style>
+    /* Modern Color Palette & Variables */
     :root {
-        --primary-color: #1f77b4;
-        --secondary-color: #ff7f0e;
-        --success-color: #2ca02c;
-        --danger-color: #d62728;
-        --background: #ffffff;
-        --text-color: #2c3e50;
+        --primary-color: #4F46E5; /* Indigo 600 */
+        --primary-hover: #4338ca; /* Indigo 700 */
+        --secondary-color: #10B981; /* Emerald 500 */
+        --background-color: #F9FAFB; /* Gray 50 */
+        --card-bg: #FFFFFF;
+        --text-primary: #111827; /* Gray 900 */
+        --text-secondary: #4B5563; /* Gray 600 */
+        --border-color: #E5E7EB; /* Gray 200 */
+        --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+    }
+
+    /* Global Animations */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
     }
     
-    body {
-        background-color: #ffffff;
-        color: #2c3e50;
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+    }
+
+    /* Base Styling */
+    .stApp {
+        background-color: var(--background-color);
+        color: var(--text-primary);
+        font-family: 'Inter', sans-serif;
     }
     
-    .main {
-        background-color: #ffffff;
+    h1, h2, h3 {
+        color: var(--text-primary) !important;
+        font-weight: 700 !important;
     }
     
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 2rem;
-    }
-    
-    .stTabs [data-baseweb="tab"] {
-        height: 50px;
-        padding: 10px 20px;
-        background-color: #f0f2f6;
-        border-radius: 5px;
-        color: #2c3e50;
-        font-weight: 500;
-    }
-    
-    .stTabs [aria-selected="true"] {
-        background-color: #1f77b4;
-        color: white;
-    }
-    
+    /* Header Container */
     .header-container {
-        background: linear-gradient(135deg, #1f77b4 0%, #2ca02c 100%);
-        padding: 2rem;
-        border-radius: 10px;
-        margin-bottom: 2rem;
+        background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%);
+        padding: 3rem 2rem;
+        border-radius: 16px;
+        margin-bottom: 2.5rem;
         color: white;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        text-align: center;
+        box-shadow: var(--shadow-lg);
+        animation: fadeIn 0.8s ease-out;
     }
     
-    .info-card {
-        background-color: #f0f8ff;
-        border-left: 4px solid #1f77b4;
-        padding: 1rem;
-        border-radius: 5px;
-        margin-bottom: 1rem;
+    .header-container h1 {
+        color: white !important;
+        margin-bottom: 0.5rem;
+    }
+    
+    .header-container p {
+        color: #E0E7FF;
+        font-size: 1.1rem;
+    }
+
+    /* Cards & Containers */
+    .info-card, .success-card, .stat-card {
+        background-color: var(--card-bg);
+        border: 1px solid var(--border-color);
+        padding: 1.5rem;
+        border-radius: 12px;
+        margin-bottom: 1.5rem;
+        box-shadow: var(--shadow-md);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        animation: fadeIn 0.5s ease-out;
+    }
+    
+    .info-card:hover, .stat-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
     }
     
     .success-card {
-        background-color: #f0fff4;
-        border-left: 4px solid #2ca02c;
-        padding: 1rem;
-        border-radius: 5px;
-        margin-bottom: 1rem;
+        border-left: 5px solid var(--secondary-color);
+        background-color: #ECFDF5;
     }
-    
-    .keyword-chip {
-        display: inline-block;
-        background-color: #e3f2fd;
-        color: #1f77b4;
-        padding: 0.4rem 0.8rem;
-        border-radius: 20px;
-        margin: 0.3rem 0.3rem;
-        font-size: 0.9rem;
-        font-weight: 500;
-        border: 1px solid #1f77b4;
-    }
-    
+
+    /* Stat Cards */
     .stat-card {
-        background: linear-gradient(135deg, #1f77b4 0%, #0d47a1 100%);
-        color: white;
-        padding: 1.5rem;
-        border-radius: 10px;
         text-align: center;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        background: linear-gradient(135deg, #ffffff 0%, #f3f4f6 100%);
     }
     
-    .entity-category {
-        background-color: #f5f5f5;
-        padding: 1rem;
-        border-radius: 8px;
-        margin-bottom: 1rem;
-        border: 1px solid #e0e0e0;
+    .stat-card h3 {
+        color: var(--primary-color) !important;
+        font-size: 2.2rem;
+        font-weight: 800;
+    }
+
+    /* Chips & Tags */
+    .keyword-chip {
+        display: inline-flex;
+        align-items: center;
+        background-color: #EEF2FF;
+        color: var(--primary-color);
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        margin: 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        border: 1px solid #C7D2FE;
+        transition: all 0.2s;
+    }
+    
+    .keyword-chip:hover {
+        background-color: var(--primary-color);
+        color: white;
+        transform: scale(1.05);
     }
     
     .entity-tag {
         display: inline-block;
-        background-color: #fff3e0;
-        color: #e65100;
-        padding: 0.3rem 0.7rem;
-        border-radius: 15px;
+        background-color: #FEF3C7;
+        color: #D97706;
+        padding: 0.25rem 0.75rem;
+        border-radius: 6px;
         margin: 0.2rem;
         font-size: 0.85rem;
         font-weight: 500;
+        border: 1px solid #FDE68A;
     }
-    
-    h1 {
-        color: #1f77b4;
-    }
-    
-    h2 {
-        color: #2c3e50;
-        border-bottom: 2px solid #1f77b4;
-        padding-bottom: 0.5rem;
-    }
-    
-    h3 {
-        color: #2c3e50;
-    }
-    
-    .stExpander {
-        border: 1px solid #e0e0e0;
-        border-radius: 8px;
-    }
-    
+
+    /* Streamlit Components Customization */
     .stButton>button {
-        background-color: #1f77b4;
+        background-color: var(--primary-color);
         color: white;
-        border-radius: 5px;
+        border-radius: 8px;
         border: none;
-        padding: 0.5rem 1rem;
-        font-weight: 500;
+        padding: 0.6rem 1.2rem;
+        font-weight: 600;
+        box-shadow: var(--shadow-sm);
         transition: all 0.3s ease;
+        width: 100%;
     }
     
     .stButton>button:hover {
-        background-color: #0d47a1;
-        box-shadow: 0 2px 8px rgba(31, 119, 180, 0.3);
+        background-color: var(--primary-hover);
+        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        transform: translateY(-1px);
     }
     
     .download-btn {
-        background-color: #2ca02c;
-        color: white;
+        background-color: var(--secondary-color) !important;
     }
     
-    .download-btn:hover {
-        background-color: #1e7e0e;
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 1rem;
+        background-color: transparent;
+        border-bottom: 2px solid var(--border-color);
     }
     
-    .stMetric {
-        background-color: #f8f9fa;
-        padding: 1rem;
+    .stTabs [data-baseweb="tab"] {
+        height: 60px;
+        border-radius: 8px 8px 0 0;
+        color: var(--text-secondary);
+        font-weight: 600;
+        padding: 0 24px;
+    }
+    
+    .stTabs [aria-selected="true"] {
+        background-color: transparent;
+        color: var(--primary-color);
+        border-bottom: 3px solid var(--primary-color);
+    }
+    
+    /* File Uploader */
+    [data-testid="stFileUploader"] {
+        padding: 2rem;
+        border: 2px dashed var(--primary-color);
+        border-radius: 12px;
+        background-color: #F5F7FF;
+        text-align: center;
+    }
+
+    /* Expander */
+    .stExpander {
+        border: 1px solid var(--border-color);
         border-radius: 8px;
-        border: 1px solid #e9ecef;
-    }
-    
-    .sidebar .sidebar-content {
-        background-color: #f8f9fa;
+        box-shadow: var(--shadow-sm);
+        background-color: white;
     }
     </style>
 """, unsafe_allow_html=True)
@@ -412,6 +446,73 @@ def create_word_cloud(text):
         st.info("Install wordcloud for visualization: `pip install wordcloud matplotlib`")
         return None
 
+    except ImportError:
+        st.info("Install wordcloud for visualization: `pip install wordcloud matplotlib`")
+        return None
+
+# -----------------------------
+# AI Generation Functions (Gemini)
+# -----------------------------
+def generate_summary(text, api_key):
+    """Generate summary using Gemini"""
+    if not api_key:
+        return None
+    
+    try:
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel('gemini-pro')
+        
+        prompt = f"""
+        Summarize the following text into key concepts and a concise summary.
+        Format the output as Markdown.
+        
+        Text:
+        {text[:10000]}
+        """
+        
+        response = model.generate_content(prompt)
+        return response.text
+    except Exception as e:
+        st.error(f"Gemini API Error: {str(e)}")
+        return None
+
+def generate_quiz(text, api_key, num_questions=5):
+    """Generate quiz using Gemini"""
+    if not api_key:
+        return None
+        
+    try:
+        genai.configure(api_key=api_key)
+        model = genai.GenerativeModel('gemini-pro')
+        
+        prompt = f"""
+        Generate {num_questions} multiple-choice questions based on the text below.
+        Return the result correctly formatted as a JSON array of objects.
+        Each object should have:
+        - "question": The question text
+        - "options": A list of 4 options
+        - "answer": The correct option string (exact match)
+        - "explanation": A brief explanation
+        
+        Do not include any markdown formatting (like ```json), just the raw JSON string.
+
+        Text:
+        {text[:10000]}
+        """
+        
+        response = model.generate_content(prompt)
+        # Clean response text just in case
+        clean_text = response.text.strip()
+        if clean_text.startswith("```json"):
+            clean_text = clean_text[7:]
+        if clean_text.endswith("```"):
+            clean_text = clean_text[:-3]
+            
+        return json.loads(clean_text)
+    except Exception as e:
+        st.error(f"Quiz Generation Error: {str(e)}")
+        return None
+
 # -----------------------------
 # File Processing Functions (Your existing code)
 # -----------------------------
@@ -452,6 +553,16 @@ st.markdown("""
         <p style="text-align: center; font-size: 1.1rem; margin-top: 0.5rem;">Intelligent Text Extraction & Concept Analysis Platform</p>
     </div>
 """, unsafe_allow_html=True)
+
+# Sidebar for API Key
+with st.sidebar:
+    st.header("⚙️ Configuration")
+    api_key = st.text_input("🔑 Gemini API Key", type="password", help="Enter your Google Gemini API Key here")
+    if not api_key:
+        st.warning("⚠️ Access to Summary & Quiz features requires an API Key.")
+        st.markdown("[Get API Key](https://aistudio.google.com/app/apikey)")
+    st.markdown("---")
+
 
 # File Upload Section
 st.markdown("### 📤 Upload Your Content")
@@ -551,7 +662,7 @@ if uploaded_file:
             st.markdown("### 🔍 Concept & Keyword Extraction")
             
             # Create tabs for different extraction methods
-            tab1, tab2, tab3 = st.tabs(["📊 Keywords", "🏷️ Named Entities", "📈 Analytics"])
+            tab1, tab2, tab3, tab4, tab5 = st.tabs(["📊 Keywords", "🏷️ Named Entities", "📈 Analytics", "📝 Summary", "❓ Quiz"])
             
             with tab1:
                 st.subheader("Top Keywords (KeyBERT Analysis)")
@@ -663,6 +774,43 @@ if uploaded_file:
                     st.markdown(phrase_html, unsafe_allow_html=True)
                 else:
                     st.info("No noun phrases detected in the content.")
+            
+            with tab4:
+                st.subheader("📝 AI Summary")
+                if api_key:
+                    if st.button("Generate Summary"):
+                        with st.spinner("Generative Summary..."):
+                            summary = generate_summary(cleaned_text, api_key)
+                            if summary:
+                                st.markdown(summary)
+                                st.download_button("📥 Download Summary", summary, "summary.md")
+                else:
+                    st.warning("Please enter your Gemini API Key in the sidebar to use this feature.")
+            
+            with tab5:
+                st.subheader("❓ AI Quiz Generation")
+                if api_key:
+                    if st.button("Generate Quiz"):
+                        with st.spinner("Generating Questions..."):
+                            st.session_state.quiz_data = generate_quiz(cleaned_text, api_key)
+                    
+                    if 'quiz_data' in st.session_state and st.session_state.quiz_data:
+                        quiz_data = st.session_state.quiz_data
+                        for i, q in enumerate(quiz_data):
+                            st.markdown(f"**Q{i+1}: {q['question']}**")
+                            
+                            # Uses a unique key for each radio button to avoid state conflicts
+                            user_answer = st.radio(f"Select an option for Q{i+1}:", q['options'], key=f"q_{i}")
+                            
+                            with st.expander(f"Show Answer for Q{i+1}"):
+                                if user_answer == q['answer']:
+                                    st.success(f"✅ Correct! {q['explanation']}")
+                                else:
+                                    st.error(f"❌ Incorrect. The correct answer is: {q['answer']}")
+                                    st.info(f"Explanation: {q['explanation']}")
+                            st.divider()
+                else:
+                    st.warning("Please enter your Gemini API Key in the sidebar to use this feature.")
 
     except Exception as e:
         st.error(f"❌ Error Processing File: {str(e)}")
